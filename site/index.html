@@ -211,7 +211,11 @@ WinKit | PowerShell 7+
     const pages = [...document.querySelectorAll('.more')];
     function showProject() {
       const link = pages.find(item => item.hash === location.hash);
-      if (!link) return dialog.close();
+      if (!link) {
+        // Closing from history must not navigate again if Forward arrives first.
+        delete dialog.dataset.project;
+        return dialog.close();
+      }
       const card = link.closest('article');
       dialog.querySelector('img').src = card ? card.querySelector('img').src : 'lwgame-144.webp';
       dialog.querySelector('h2').textContent = card ? card.querySelector('h3').textContent : link.textContent;
@@ -232,6 +236,7 @@ WinKit | PowerShell 7+
     }
     window.addEventListener('hashchange', showProject);
     dialog.onclose = () => {
+      if (dialog.open || !dialog.dataset.project) return;
       const hash = '#' + dialog.dataset.project;
       if (location.hash === hash) {
         if (history.state?.project === hash) history.back();
