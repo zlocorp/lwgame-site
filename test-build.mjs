@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { releases, catalogJSON } from './build.mjs';
 
 test('Only published releases are listed, with the download selected by GitHub', async t => {
@@ -29,4 +29,14 @@ test('Site sources and generated catalog are ASCII, including non-Latin release 
   const encoded = catalogJSON(data);
   assert.doesNotMatch(encoded, /[^\x00-\x7f]/);
   assert.deepEqual(JSON.parse(encoded), data);
+});
+
+test('WebP images are smaller than the corresponding PNG files', async () => {
+  for (const file of await readdir('site')) {
+    if (!file.endsWith('.webp')) continue;
+    const png = file.replace(/(?:-\d+)?\.webp$/, '.png');
+    const image = await stat('site/' + file);
+    const source = await stat('site/' + png);
+    assert(image.size > 0 && image.size < source.size, file);
+  }
 });

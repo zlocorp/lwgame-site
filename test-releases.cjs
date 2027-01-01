@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => {
-      if (request.url().endsWith('-window.png')) images.push(request.url());
+      if (/-window\.(png|webp)$/.test(request.url())) images.push(request.url());
     });
     await page.route('https://api.github.com/**', route => {
       requests.push(route.request().url());
@@ -78,6 +78,8 @@ const { chromium } = require('playwright');
     await page.locator('article .more').first().press('Enter');
     await page.waitForSelector('dialog .shot img', { timeout: 2000 });
     assert.equal(images.length, 1);
+    assert(images[0].endsWith('recovery-window.webp'));
+    await page.locator('dialog .shot img').evaluate(img => img.decode());
     assert.equal(await page.evaluate(() => history.length), historySize);
     assert.equal(await page.locator('dialog').evaluate(el => getComputedStyle(el).overscrollBehaviorY), 'contain');
     assert.equal(new URL(page.url()).hash, '#windows-recovery');
