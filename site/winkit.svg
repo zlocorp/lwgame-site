@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="LWGAME TEAM WinKit" shape-rendering="geometricPrecision">
+  <defs>
+    <linearGradient id="tile" x2="0" y2="1">
+      <stop stop-color="#62e1ff"/>
+      <stop offset=".016" stop-color="#1bb8ff"/>
+      <stop offset=".5" stop-color="#1179ef"/>
+      <stop offset=".98" stop-color="#1544c6"/>
+      <stop offset="1" stop-color="#102ba1"/>
+    </linearGradient>
+    <linearGradient id="disc" x2="0" y2="1">
+      <stop stop-color="#eaffff"/>
+      <stop offset="1" stop-color="#50ddff"/>
+    </linearGradient>
+    <g id="arrow">
+      <path d="M96 202a81 81 0 1 1 88-16" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round"/>
+      <path d="M164 205v-39q0-14 10-4l42 42q9 9-5 9h-39q-8 0-8-8" fill="currentColor"/>
+    </g>
+  </defs>
+  <rect x="6" y="6" width="244" height="244" rx="56" fill="url(#tile)"/>
+  <use href="#arrow" y="5" color="#082796" opacity=".35"/>
+  <use href="#arrow" color="white"/>
+  <circle cx="128" cy="128" r="45" fill="url(#disc)"/>
+  <path d="M128 128 86 112a45 45 0 0 1 26-26zm0 0 42 16a45 45 0 0 1-26 26z" fill="white" opacity=".73"/>
+  <circle cx="128" cy="128" r="13" fill="#1164d3" stroke="#eaffff" stroke-width="5"/>
+</svg>
