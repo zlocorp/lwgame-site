@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
     const groups = page.locator('#projects section');
     assert.deepEqual(await groups.evaluateAll(items => items.map(section =>
       [...section.querySelectorAll('h3')].map(h => h.textContent)
-    )), [['Windows Recovery', 'Driver Updater'], ['WinKit'], ['H2testw']]);
+    )), [['Windows Recovery', 'Driver Updater'], ['WinKit'], ['H2testw 1.5.2']]);
     await page.locator('.views button').last().click();
     assert.equal(await page.locator('#projects.list article').count(), 4);
     await page.locator('.views button').first().click();
@@ -85,6 +85,12 @@ const { chromium } = require('playwright');
     await page.locator('[href="#h2testw"]').click();
     await page.waitForSelector('dialog[open]');
     assert.equal(await page.locator('dialog .repo').count(), 0);
+    assert.equal(await page.locator('dialog h2').textContent(), 'H2testw 1.5.2');
+    await page.locator('dialog summary').click({ timeout: 2500 });
+    const versions = await page.locator('dialog details h3').allTextContents();
+    assert.deepEqual(versions, ['1.5.2 | 01.01.2027', '1.5.1 | 21.12.2026', '1.5 | 20.12.2026']);
+    assert.equal(await page.locator('dialog details li:visible').count(), 17);
+    assert.equal(await page.locator('dialog a[href*="github.com"]').count(), 0);
     await page.goBack();
     assert(!await page.locator('dialog').isVisible());
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

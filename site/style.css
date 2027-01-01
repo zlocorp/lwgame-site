@@ -172,6 +172,9 @@ details { border-top: 1px solid var(--line); padding-block: 13px; overflow-wrap:
 summary { cursor: pointer; font-weight: 600 }
 details p { font-size: 15px; white-space: pre-line; margin: 6px 0 12px }
 details div { margin-block: 14px }
+details h3 { font-size: 17px; letter-spacing: normal }
+details ul { padding-left: 1.25em; margin-top: 0; color: var(--muted) }
+details li + li { margin-top: 6px }
 code { white-space: nowrap; font-size: .94em }
 @media (max-width: 1060px) {
   .hero p { max-width: 39ch }
