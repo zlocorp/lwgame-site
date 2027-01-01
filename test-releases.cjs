@@ -35,6 +35,14 @@ const { chromium } = require('playwright');
     await page.goto(pathToFileURL(__dirname + '/site/index.html').href, { waitUntil: 'networkidle' });
     assert.equal(await page.locator('nav .logo').textContent(), 'LWGAME TEAM');
     assert.equal(await page.locator('nav .logo img').evaluate(img => img.naturalWidth > 0), true);
+    const groups = page.locator('#projects section');
+    assert.deepEqual(await groups.evaluateAll(items => items.map(section =>
+      [...section.querySelectorAll('h3')].map(h => h.textContent)
+    )), [['Windows Recovery', 'Driver Updater'], ['WinKit'], ['H2testw']]);
+    await page.locator('.views button').last().click();
+    assert.equal(await page.locator('#projects.list article').count(), 4);
+    await page.locator('.views button').first().click();
+    assert.equal(await page.locator('#projects.list').count(), 0);
     const brandText = await page.content();
     assert.equal(/\bLWGAME\b(?! TEAM)|\u041b\u0412\u0413\u0415\u0419\u041c/.test(brandText), false);
     assert.equal(await page.locator('article .release').count(), 1);
