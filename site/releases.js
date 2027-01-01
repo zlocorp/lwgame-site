@@ -17,9 +17,25 @@ function showHistory(repo, panel, history) {
     const title = document.createElement('a');
     title.href = `${repo.href}/releases/tag/${encodeURIComponent(item.tag_name)}`;
     title.textContent = [item.tag_name, releaseDate(item)].filter(Boolean).join(' | ');
-    const notes = document.createElement('p');
-    notes.textContent = item.body?.trim() || '\u041e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e.';
-    output.append(title, notes);
+    const heading = document.createElement('h3');
+    heading.append(title);
+    output.append(heading);
+    const body = item.body?.trim() || '\u041e\u043f\u0438\u0441\u0430\u043d\u0438\u0435 \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e.';
+    let list;
+    for (const line of body.split(/\r?\n/)) {
+      const bullet = /^[-*+] +/.test(line);
+      if (!bullet) list = null;
+      if (!line.trim()) continue;
+      const version = /^## v?([\d.]+) - \d{4}-\d{2}-\d{2}$/.exec(line);
+      if (version && version[1] === item.tag_name.replace(/^v/, '')) continue;
+      if (bullet && !list) {
+        list = document.createElement('ul');
+        output.append(list);
+      }
+      const row = document.createElement(bullet ? 'li' : /^#{1,6} +/.test(line) ? 'h4' : 'p');
+      row.textContent = line.replace(/^(?:#{1,6}|[-*+]) +/, '').replace(/`([^`]+)`/g, '$1');
+      (list || output).append(row);
+    }
   }
 }
 
@@ -52,6 +68,7 @@ function showRelease(repo) {
   links.className = 'downloads';
   links.append(link);
   if (files.length === 1) {
+    link.classList.add('download');
     link.href = files[0].browser_download_url;
     link.textContent = `\u0421\u043a\u0430\u0447\u0430\u0442\u044c ${release.tag_name}`;
     link.title = files[0].name;
@@ -75,7 +92,7 @@ function showRelease(repo) {
     link.append(info);
   }
   more.before(link.cloneNode(true));
-  content.querySelector('.repo').before(links);
+  content.prepend(links);
 }
 
 document.querySelectorAll('article a.repo').forEach(showRelease);

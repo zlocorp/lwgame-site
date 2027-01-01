@@ -25,7 +25,7 @@ const { chromium } = require('playwright');
     const fixture = {
       ['/' + repo]: {
         latest: { tag_name: 'v1', published_at: '2026-12-21T12:00:00Z', assets },
-        history: [{ tag_name: 'v1', body: '<img src=x>Example' }]
+        history: [{ tag_name: 'v1', body: '## 1 - 2026-12-21\n### Changes\n- One\n- Two\n\n<img src=x>Example' }]
       },
       '/zlocorp/driver-updater': { latest: null, history: [] }
     };
@@ -35,14 +35,30 @@ const { chromium } = require('playwright');
     await page.goto(pathToFileURL(__dirname + '/site/index.html').href, { waitUntil: 'networkidle' });
     assert.equal(await page.locator('nav .logo').textContent(), 'LWGAME TEAM');
     assert.equal(await page.locator('nav .logo img').evaluate(img => img.naturalWidth > 0), true);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator('.skip:focus').count(), 1);
+    await page.keyboard.press('Enter');
+    await page.waitForURL(url => url.hash === '#main', { timeout: 2000 });
+    await page.goBack();
     const groups = page.locator('#projects section');
     assert.deepEqual(await groups.evaluateAll(items => items.map(section =>
       [...section.querySelectorAll('h3')].map(h => h.textContent)
     )), [['Windows Recovery', 'Driver Updater'], ['WinKit'], ['H2testw 1.5.2']]);
     await page.locator('.views button').last().click();
+    await page.reload();
     assert.equal(await page.locator('#projects.list article').count(), 4);
+    assert.equal(await page.locator('.views button').last().getAttribute('aria-pressed'), 'true');
+    await page.setViewportSize({ width: 360, height: 800 });
+    assert.equal(await page.locator('#projects article p:visible').count(), 4);
+    assert.equal(await page.locator('meta[name="theme-color"]').count(), 1);
     await page.locator('.views button').first().click();
     assert.equal(await page.locator('#projects.list').count(), 0);
+    for (const [width, height] of [[360, 800], [1366, 768]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => scrollTo(0, 0));
+      const button = await page.locator('article .release').boundingBox();
+      assert(button.y + button.height <= height, 'Download below fold at ' + width);
+    }
     const brandText = await page.content();
     assert.equal(/\bLWGAME\b(?! TEAM)|\u041b\u0412\u0413\u0415\u0419\u041c/.test(brandText), false);
     assert.equal(await page.locator('article .release').count(), 1);
@@ -52,20 +68,26 @@ const { chromium } = require('playwright');
     assert.match(await link.textContent(), /21\.12\.2026 \| 1,5 \u041c\u0438\u0411/);
     await page.locator('nav [href="#about"]').click();
     await page.waitForSelector('dialog[open]');
+    const historySize = await page.evaluate(() => history.length);
     const about = await page.locator('#details').textContent();
     assert.match(about, /LWGAME TEAM.*Long Way Game/s);
     assert.equal(await page.locator('dialog .share a').textContent(), 'Telegram');
     assert.equal(await page.locator('dialog .share a').getAttribute('href'), 'https://t.me/lwgame');
     await page.locator('dialog form button').click();
     await page.waitForURL(url => !url.hash, { timeout: 2000 });
-    await page.locator('article .more').first().click();
+    await page.locator('article .more').first().press('Enter');
     await page.waitForSelector('dialog .shot img', { timeout: 2000 });
     assert.equal(images.length, 1);
+    assert.equal(await page.evaluate(() => history.length), historySize);
+    assert.equal(await page.locator('dialog').evaluate(el => getComputedStyle(el).overscrollBehaviorY), 'contain');
     assert.equal(new URL(page.url()).hash, '#windows-recovery');
     await page.locator('summary').click();
     await page.waitForSelector('details p', { timeout: 2000 });
     assert.deepEqual(await page.locator('details p').allTextContents(), ['<img src=x>Example']);
     assert.equal(await page.locator('details img').count(), 0);
+    assert.deepEqual(await page.locator('details li').allTextContents(), ['One', 'Two']);
+    assert.equal(await page.locator('details h4').textContent(), 'Changes');
+    assert.doesNotMatch(await page.locator('details').innerText(), /##/);
     assert.equal(await page.locator('dialog .release').getAttribute('href'), await link.getAttribute('href'));
     assert.equal(await page.locator('.downloads a').last().getAttribute('href'), await link.getAttribute('href') + '.sha256');
     await page.emulateMedia({ colorScheme: 'light' });
@@ -73,8 +95,10 @@ const { chromium } = require('playwright');
     const light = await background();
     await page.emulateMedia({ colorScheme: 'dark' });
     assert.notEqual(await background(), light);
+    await page.waitForFunction(() => document.querySelector('meta[name="theme-color"]').content === '#0c1220');
     await page.selectOption('.theme select', 'light');
     assert.equal(await background(), light);
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#ffffff');
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await background(), light);
     assert.equal(await page.locator('dialog h2').textContent(), 'Windows Recovery');
@@ -82,6 +106,7 @@ const { chromium } = require('playwright');
     await page.waitForSelector('details p', { timeout: 2000 });
     await page.keyboard.press('Escape');
     await page.waitForURL(url => !url.hash, { timeout: 2000 });
+    assert.equal(await page.locator('article a[href="#windows-recovery"]:focus').count(), 1);
     await page.locator('[href="#h2testw"]').click();
     await page.waitForSelector('dialog[open]');
     assert.equal(await page.locator('dialog .repo').count(), 0);
@@ -92,10 +117,20 @@ const { chromium } = require('playwright');
     assert.equal(await page.locator('dialog details li:visible').count(), 17);
     assert.equal(await page.locator('dialog a[href*="github.com"]').count(), 0);
     await page.goBack();
-    assert(!await page.locator('dialog').isVisible());
+    await page.waitForSelector('dialog', { state: 'hidden', timeout: 2000 });
+    await page.goForward();
+    await page.waitForSelector('dialog[open]', { timeout: 2000 });
+    assert.equal(await page.locator('dialog h2').textContent(), 'H2testw 1.5.2');
+    await page.keyboard.press('Escape');
+    await page.waitForURL(url => !url.hash, { timeout: 2000 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.locator('.theme select').selectOption('dark');
     assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), 'dark');
+    await page.goto(pathToFileURL(__dirname + '/site/index.html').href + '#winkit');
+    await page.waitForSelector('dialog[open]');
+    await page.keyboard.press('Escape');
+    await page.waitForURL(url => !url.hash, { timeout: 2000 });
+    assert(page.url().endsWith('/index.html'));
     assert.deepEqual(requests, []);
     assert.equal(await page.locator('article .repo').count(), 2);
 
