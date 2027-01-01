@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdir, readFile, stat } from 'node:fs/promises';
-import { releases, catalogJSON } from './build.mjs';
+import { readFile } from 'node:fs/promises';
+import { releases, catalogJSON, selectImages } from './build.mjs';
 
 test('Only published releases are listed, with the download selected by GitHub', async t => {
   const latest = { tag_name: 'v2', assets: [{ state: 'uploaded', name: 'app.zip' }, { state: 'new' }] };
@@ -31,12 +31,32 @@ test('Site sources and generated catalog are ASCII, including non-Latin release 
   assert.deepEqual(JSON.parse(encoded), data);
 });
 
-test('WebP images are smaller than the corresponding PNG files', async () => {
-  for (const file of await readdir('site')) {
-    if (!file.endsWith('.webp')) continue;
-    const png = file.replace(/(?:-\d+)?\.webp$/, '.png');
-    const image = await stat('site/' + file);
-    const source = await stat('site/' + png);
-    assert(image.size > 0 && image.size < source.size, file);
+test('Use the smaller file for previews, full-size links and icons, preferring PNG on ties', () => {
+  const source = '<a href="app.webp"><img src="app.webp"></a>';
+  const png = source.replaceAll('app.webp', 'app.png');
+  for (const size of [undefined, 0, 10, 11]) {
+    assert.equal(selectImages(source, { 'app.png': 10, 'app.webp': size }), png);
   }
+  assert.equal(selectImages(png, { 'app.png': 10, 'app.webp': 9 }), source);
+  assert.equal(selectImages(source, { 'app.webp': 9 }), source);
+  const logo = '<link rel="icon" href="lwgame-144.webp">';
+  assert.equal(selectImages(logo, { 'lwgame.png': 8, 'lwgame-144.webp': 9 }), logo.replace('lwgame-144.webp', 'lwgame.png'));
+  assert.throws(() => selectImages(source, {}), /app/);
+});
+
+test('Retain a responsive preview only when it saves bytes over the chosen full image', () => {
+  const html = '<img src="cover.png" srcset="cover-288.webp 288w, cover.webp 546w">';
+  const sizes = { 'cover.png': 10, 'cover.webp': 12, 'cover-288.webp': 6 };
+  const fallback = selectImages(html, sizes);
+  assert.match(fallback, /srcset="cover-288.webp 288w, cover.png 546w"/);
+  sizes['cover.webp'] = 5;
+  const full = selectImages(fallback, sizes);
+  assert.match(full, /srcset="cover.webp 546w"/);
+  assert.equal(selectImages(full, sizes), full);
+  delete sizes['cover-288.webp'];
+  assert.equal(selectImages(html, sizes), full);
+  sizes['cover-288.png'] = 3;
+  assert.match(selectImages(full, sizes), /srcset="cover-288.png 288w, cover.webp 546w"/);
+  delete sizes['cover.png'];
+  assert.match(selectImages(html, sizes), /src="cover.webp" srcset=/);
 });

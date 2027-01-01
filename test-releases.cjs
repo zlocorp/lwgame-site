@@ -78,7 +78,7 @@ const { chromium } = require('playwright');
     await page.locator('article .more').first().press('Enter');
     await page.waitForSelector('dialog .shot img', { timeout: 2000 });
     assert.equal(images.length, 1);
-    assert(images[0].endsWith('recovery-window.webp'));
+    assert.equal(images[0], await page.locator('dialog .shot').evaluate(link => link.href));
     await page.locator('dialog .shot img').evaluate(img => img.decode());
     assert.equal(await page.evaluate(() => history.length), historySize);
     assert.equal(await page.locator('dialog').evaluate(el => getComputedStyle(el).overscrollBehaviorY), 'contain');

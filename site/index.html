@@ -217,7 +217,7 @@ WinKit | PowerShell 7+
         return dialog.close();
       }
       const card = link.closest('article');
-      dialog.querySelector('img').src = card ? card.querySelector('img').src : 'lwgame-144.webp';
+      dialog.querySelector('img').src = (card || document.querySelector('.logo')).querySelector('img').src;
       dialog.querySelector('h2').textContent = card ? card.querySelector('h3').textContent : link.textContent;
       dialog.dataset.project = link.hash.slice(1);
       details.replaceChildren(document.getElementById(dialog.dataset.project).content.cloneNode(true));

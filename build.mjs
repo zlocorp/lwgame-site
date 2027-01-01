@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 async function get(repo, suffix) {
@@ -41,6 +41,29 @@ export function catalogJSON(catalog) {
     unit => '\\u' + unit.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 
+export function selectImages(html, sizes) {
+  function smallest(name, optional = false) {
+    const files = [name + '.png', name + '.webp'];
+    if (name === 'lwgame') files.push('lwgame-144.webp');
+    const [best] = files.filter(file => sizes[file] > 0).sort((a, b) => sizes[a] - sizes[b]);
+    if (!best && !optional) throw new Error('Missing image: ' + name);
+    return best;
+  }
+
+  // Keep a PNG fallback for browsers that ignore the responsive source list.
+  return html.replace(/(src|href)="([\w-]+)\.(?:png|webp)"(\s+srcset=)?/g, (match, attr, name, responsive) => {
+    if (responsive && sizes[name + '.png']) return attr + '="' + name + '.png"' + responsive;
+    const file = smallest(name === 'lwgame-144' ? 'lwgame' : name);
+    return attr + '="' + file + '"' + (responsive || '');
+  }).replace(/srcset="(?:[^"]*, )?([\w-]+)\.(?:png|webp) (\d+)w"/g, (_, name, width) => {
+    // The last candidate is the original. Never label it with a thumbnail's width.
+    const full = smallest(name);
+    const preview = smallest(name + '-288', true);
+    const usePreview = sizes[preview] > 0 && sizes[preview] < sizes[full];
+    return 'srcset="' + (usePreview ? preview + ' 288w, ' : '') + full + ' ' + width + 'w"';
+  });
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const html = await readFile('site/index.html', 'utf8');
   const catalog = {};
@@ -49,5 +72,11 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     console.log(repo, catalog[repo].latest?.tag_name ?? 'no stable releases');
   }
   if (!Object.keys(catalog).length) throw new Error('No public project links found');
+  const sizes = {};
+  for (const file of await readdir('site')) {
+    if (/\.(png|webp)$/.test(file)) sizes[file] = (await stat('site/' + file)).size;
+  }
+  const result = selectImages(html, sizes);
+  if (result !== html) await writeFile('site/index.html', result);
   await writeFile('site/catalog.js', `const catalogReleases = ${catalogJSON(catalog)};\n`);
 }
