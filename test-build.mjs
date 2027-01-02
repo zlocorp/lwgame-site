@@ -21,7 +21,7 @@ test('An empty repository is valid, an API failure stops the build', async t => 
 });
 
 test('Site sources and generated catalog are ASCII, including non-Latin release notes', async () => {
-  for (const file of ['site/index.html', 'site/theme.js', 'site/style.css', 'site/releases.js', 'site/catalog.js', 'site/winkit.svg',
+  for (const file of ['site/index.html', 'site/theme.js', 'site/dialog.js', 'site/style.css', 'site/releases.js', 'site/catalog.js', 'site/winkit.svg',
     'build.mjs', 'test-build.mjs', 'test-releases.cjs', '.github/workflows/pages.yml']) {
     assert.doesNotMatch(await readFile(file, 'utf8'), /[^\x00-\x7f]/, file);
   }

@@ -1,14 +1,18 @@
 * { box-sizing: border-box }
 :root {
   color-scheme: light dark;
-  --page: light-dark(#fff, #0c1220);
-  --surface: light-dark(#fff, #151f33);
-  --control: light-dark(#f1f4f9, #202e47);
-  --grid: light-dark(#cedff8, #263e62);
-  --ink: light-dark(#10182c, #f0f5ff);
-  --blue: light-dark(#2058ef, #81b2ff);
-  --muted: light-dark(#4a586f, #bac9e0);
-  --line: light-dark(#dce2ed, #30415b);
+  --page: light-dark(#ffffff, #0c1029);
+  --surface: light-dark(#ffffff, #161c3c);
+  --control: light-dark(#eff1ff, #242b54);
+  --grid: light-dark(#96adf754, #889aff2b);
+  --ink: light-dark(#111848, #f4f5ff);
+  --muted: light-dark(#505878, #bdc6ec);
+  --line: light-dark(#dce1f6, #343d68);
+  --accent: light-dark(#193ec1, #91caff);
+  --violet: light-dark(#6027d7, #c8a3ff);
+  --focus: light-dark(#431dc2, #49d4fe);
+  --highlight: linear-gradient(110deg, var(--accent), var(--violet));
+  --tint: light-dark(#f2f6ff, #1d2550);
   font: 16px/1.5 "Segoe UI", Arial, sans-serif;
   color: var(--ink);
 }
@@ -23,33 +27,45 @@ img { display: block }
 .hero img { image-rendering: pixelated }
 a, button { color: inherit; text-decoration: none; font: inherit; cursor: pointer }
 button { background: none; border: none; padding: 0 }
-a:hover, button:hover { color: var(--blue) }
-:focus-visible { outline: 3px solid #ee8a13; outline-offset: 3px }
+a:hover, button:hover { color: var(--accent) }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
 .wrap { width: min(1160px, 90%); margin-inline: auto }
 nav, .logo, .telegram, .hero .wrap, .toolbar, .views, footer {
   display: flex;
   align-items: center;
 }
 nav a, .theme, .actions a:not(.release), .share > *, footer a, dialog .repo, .downloads a:not(.release) { display: inline-flex; align-items: center; min-height: 44px }
-nav { height: 72px; gap: 26px; font-weight: 600; white-space: nowrap }
+nav { min-height: 72px; gap: 22px; font-weight: 600; white-space: nowrap }
+.sections { display: flex; gap: 28px; margin-right: auto }
+.sections a { position: relative; min-width: 44px; justify-content: center }
+.sections a[aria-current] { color: var(--accent) }
+.sections a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--highlight);
+}
+.sections a:hover { color: var(--violet) }
 .logo {
-  margin-right: auto;
+  margin-right: 26px;
   gap: 8px;
   font: 900 24px/1 Arial, sans-serif;
   letter-spacing: -1.3px;
 }
 .telegram, .boosty { gap: 7px }
-.telegram { padding-inline: 13px; border-radius: 9px; background: var(--control); color: var(--blue) }
-.telegram:hover { background: var(--grid) }
-.boosty:hover { color: light-dark(#bd400c, #ff946d) }
+.boosty svg, .boosty:hover { color: var(--violet) }
+.telegram svg { color: var(--accent) }
 .theme { position: relative; display: flex; align-items: center; gap: 6px; padding: 10px; min-width: 44px; justify-content: center; border-radius: 9px; background: var(--control) }
 .theme select { font: inherit; font-size: 14px; color: inherit; background: var(--control); border: none; cursor: pointer }
-.theme:focus-within { outline: 3px solid #ee8a13 }
+.theme:focus-within { outline: 3px solid var(--focus) }
 .theme select:focus { outline: none }
 .hero {
   position: relative;
-  background: linear-gradient(115deg, light-dark(#f6f9ff, #101a30), light-dark(#e7f0ff, #15294a));
-  border-block: 1px solid light-dark(#dbe6f9, var(--line));
+  background:
+    radial-gradient(ellipse 36% 122% at 62% 12%, light-dark(#49d4fe38, #137bea40), transparent),
+    linear-gradient(115deg, var(--tint) 16%, light-dark(#e8efff, #172453) 60%, light-dark(#eadfff, #331f66));
+  border-block: 1px solid var(--line);
 }
 .hero::before {
   content: "";
@@ -59,7 +75,7 @@ nav { height: 72px; gap: 26px; font-weight: 600; white-space: nowrap }
                     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 32px 32px;
   background-position: center;
-  mask-image: linear-gradient(to right, transparent 10%, #0002 35%, #000 78%, #0007);
+  mask-image: linear-gradient(to right, transparent 8%, #0002 36%, #000 74%, #0008);
 }
 .hero .wrap {
   position: relative;
@@ -70,17 +86,20 @@ h1 {
   font: 750 clamp(44px, 5vw, 68px)/1.04 "Segoe UI Variable Display", "Segoe UI", sans-serif;
   letter-spacing: -.045em;
 }
-h1 span { display: block; color: var(--blue) }
+h1 span { display: block; width: fit-content; color: var(--accent) }
+@media (forced-colors: none) {
+  h1 span { background: var(--highlight); background-clip: text; color: transparent }
+}
 h1 span::after {
   content: "";
   display: inline-block;
   width: .55em;
   height: .105em;
   margin-left: .09em;
-  background: currentColor;
+  background: var(--violet);
 }
 .hero p { max-width: 42ch; text-wrap: balance; margin-top: 16px; color: var(--muted); font-size: clamp(16px, 1.5vw, 19px) }
-.hero img { width: min(40%, 388px); height: auto; margin-right: 6% }
+.hero img { flex: none; width: min(40%, 388px); height: auto; margin-right: 6% }
 #projects, .catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px }
 #projects { padding-block: 24px 42px; row-gap: 30px }
 #projects section { display: grid; grid-template-rows: auto 1fr; gap: 14px; min-width: 0 }
@@ -94,12 +113,12 @@ h2 { font-size: 30px; line-height: 1.2; letter-spacing: -.04em }
   display: grid;
   place-items: center;
   border-radius: 6px;
-  color: light-dark(#65738b, var(--muted));
+  color: var(--muted);
   width: 44px;
   height: 44px;
 }
-.views button:hover { color: var(--blue) }
-.views [aria-pressed="true"] { background: var(--surface); color: var(--blue); box-shadow: 0 1px 4px #192f5b29 }
+.views button:hover { color: var(--accent) }
+.views [aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 4px #11184829 }
 .views svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round }
 article, dialog { background: var(--surface) }
 article {
@@ -107,7 +126,7 @@ article {
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: clamp(16px, 1.7vw, 24px);
-  box-shadow: 0 3px 8px #172f6108;
+  box-shadow: 0 3px 12px #0c147f09;
 }
 #projects article {
   container-type: inline-size;
@@ -116,12 +135,12 @@ article {
   grid-template-rows: auto 1fr auto;
   gap: 6px 18px;
 }
-#projects article:has(.download) { border-color: light-dark(#a3c0ff, #45699e); background: linear-gradient(115deg, light-dark(#f4f8ff, #192d4e), var(--surface)) }
-#projects article:is(:hover, :focus-within) { border-color: var(--blue); box-shadow: 0 5px 20px #2159ba14 }
+#projects article:has(.download) { border-color: light-dark(#acbaff, #5b66b2); background: linear-gradient(115deg, var(--tint), var(--surface)) }
+#projects article:is(:hover, :focus-within) { border-color: var(--accent); box-shadow: 0 5px 20px #431dc215 }
 #projects article img { grid-row: 1 / 3 }
 h3 { font-size: clamp(20px, 1.7vw, 24px); line-height: 1.25; letter-spacing: -.035em }
 article p { color: var(--muted) }
-article .more, dialog a, #copy { color: var(--blue); font-weight: 600 }
+article .more, dialog a, #copy { color: var(--accent); font-weight: 600 }
 .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 10px }
 @container (max-width: 412px) {
   .actions .release { width: 100%; justify-content: center }
@@ -132,7 +151,7 @@ article .more, dialog a, #copy { color: var(--blue); font-weight: 600 }
 }
 .actions a:not(.more) { position: relative; z-index: 1 }
 .actions .repo { margin-left: auto; color: var(--muted); font-size: 14px; font-weight: 600 }
-.actions .repo:hover { color: var(--blue); text-decoration: underline }
+.actions .repo:hover { color: var(--accent); text-decoration: underline }
 .release {
   display: grid;
   min-height: 44px;
@@ -141,16 +160,16 @@ article .more, dialog a, #copy { color: var(--blue); font-weight: 600 }
   width: fit-content;
   padding: 8px 14px;
   border-radius: 8px;
-  background: light-dark(#eaf1ff, #203c69);
-  color: light-dark(#174acb, #b7d5ff);
+  background: var(--control);
+  color: var(--accent);
   font-size: 15px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.release:hover { background: light-dark(#dbe7ff, #2d4e81) }
+.release:hover { background: var(--line) }
 .release small { display: block; font-size: 13px; font-weight: 400 }
-.release.download { grid-template-columns: auto auto; column-gap: 10px; background: #2058ef; color: white; font-size: 16px }
-.release.download:hover { background: #1042c6; color: white; text-decoration: none }
+.release.download { grid-template-columns: auto auto; column-gap: 10px; background: linear-gradient(110deg, #0d3eca, #6027d7); color: white; font-size: 16px }
+.release.download:hover { background: linear-gradient(110deg, #0c2398, #431dc2); color: white; text-decoration: none }
 .download::before {
   content: "";
   grid-row: 1 / 3;
@@ -180,7 +199,7 @@ dialog {
   padding: clamp(22px, 5vw, 36px);
   color: inherit;
 }
-dialog::backdrop { background: light-dark(#0d193c80, #040914bd) }
+dialog::backdrop { background: light-dark(#10164780, #050822bd) }
 dialog header, .share { display: flex; align-items: center; gap: 14px }
 dialog header { position: sticky; top: 0; background: var(--surface); z-index: 2; box-shadow: 0 -18px 0 18px var(--surface), 0 8px var(--surface) }
 dialog form { margin-left: auto }
@@ -191,8 +210,8 @@ dialog a:hover, #copy:hover { text-decoration: underline }
 .shot { display: block; margin: 18px auto; width: fit-content; max-width: 100%; cursor: zoom-in }
 .shot img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 9px }
 .share { justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px }
-pre { white-space: pre-wrap; background: #0c1220; color: #dce8ff; padding: 16px; border-radius: 9px; font: 14px/1.6 Consolas, monospace }
-pre b { color: #7ae7c1 }
+pre { white-space: pre-wrap; background: #0c1029; color: #e8efff; padding: 16px; border-radius: 9px; font: 14px/1.6 Consolas, monospace }
+pre b { color: #49d4fe }
 details { border-top: 1px solid var(--line); padding-block: 4px; overflow-wrap: anywhere }
 summary { padding-block: 10px; cursor: pointer; font-weight: 600 }
 details p { font-size: 15px; white-space: pre-line; margin: 6px 0 12px }
@@ -203,16 +222,19 @@ details ul { padding-left: 1.25em; margin-top: 0; color: var(--muted) }
 details li + li { margin-top: 6px }
 code { white-space: nowrap; font-size: .94em }
 @media (max-width: 1060px) {
-  nav { gap: 16px }
+  nav, .sections { gap: 18px }
+  .logo { margin-right: 8px }
   .hero img { margin-right: 0 }
   .theme select { position: absolute; inset: 0; width: 100%; opacity: 0 }
 }
 @media (max-width: 900px) {
-  nav { height: 64px; gap: 12px }
+  nav { min-height: 64px; gap: 12px }
   .logo { font-size: 20px }
   .logo img { width: 36px; height: 36px }
-  .telegram { padding-inline: 11px }
-  .telegram span { display: none }
+  .boosty, .telegram { justify-content: center; width: 44px; border-radius: 9px; background: var(--control) }
+  .boosty svg { width: 22px; height: auto }
+  .boosty span, .telegram span { display: none }
+  .boosty:hover, .telegram:hover { background: var(--line) }
   #projects, .catalog { grid-template-columns: minmax(0, 1fr); gap: 14px }
   #projects { row-gap: 22px }
   #projects section { gap: 10px }
@@ -221,7 +243,10 @@ code { white-space: nowrap; font-size: .94em }
   .list .actions { grid-area: 3 / 2; margin-top: 6px }
 }
 @media (max-width: 680px) {
-  .projects-link { display: none }
+  nav { flex-wrap: wrap; gap: 0 8px; padding-top: 6px }
+  .logo { margin-right: auto }
+  .sections { order: 1; width: 100%; justify-content: center; gap: clamp(24px, 8vw, 50px) }
+  h1 span { margin-inline: auto }
   .hero .wrap { flex-direction: column; text-align: center; gap: 12px; padding: 18px 0 14px }
   .hero::before { mask-image: linear-gradient(transparent, black) }
   h1 { font-size: clamp(36px, 10vw, 48px) }
@@ -234,12 +259,9 @@ code { white-space: nowrap; font-size: .94em }
   .actions { gap: 4px 14px }
 }
 @media (max-width: 540px) {
-  .logo span { white-space: normal; width: 4.8em }
-  nav { gap: 7px; font-size: 14px }
-  .logo { font-size: 16px; gap: 4px; letter-spacing: -.6px }
-  .boosty span { display: none }
-  .boosty, nav .more { justify-content: center; min-width: 44px }
-  .boosty svg { width: 22px; height: auto }
+  nav { gap: 0 6px; font-size: 15px }
+  .logo { font-size: clamp(14px, 4.25vw, 20px); gap: 4px; letter-spacing: -.6px }
+  .logo img { width: 32px; height: 32px }
   h2, #projects section + section h2 { font-size: 21px }
   #projects:not(.list) article img { grid-row: 1 }
   #projects:not(.list) h3 { align-self: center }
@@ -248,13 +270,16 @@ code { white-space: nowrap; font-size: .94em }
   dialog header { gap: 8px }
 }
 @media (max-width: 375px) {
-  nav { gap: 3px }
-  .logo img { width: 30px; height: 30px }
+  nav { gap: 0 3px }
+  .logo img { width: 28px; height: 28px }
   .logo { font-size: 14px }
   h2 { font-size: 19px }
 }
 
-footer { flex-wrap: wrap; gap: 12px }
-@media (max-width: 640px) {
-  footer { font-size: 14px }
+footer { flex-wrap: wrap; gap: 8px 24px }
+footer span { margin-right: auto }
+footer a { font-weight: 600 }
+@media (max-width: 680px) {
+  footer { justify-content: center; gap: 0 18px; font-size: 14px }
+  footer span { width: 100%; text-align: center }
 }

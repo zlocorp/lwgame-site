@@ -16,6 +16,7 @@
 !/site/
 /site/*
 !/site/catalog.js
+!/site/dialog.js
 !/site/drivers-window.png
 !/site/drivers-window.webp
 !/site/drivers.png
