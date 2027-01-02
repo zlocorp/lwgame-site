@@ -32,11 +32,12 @@ window.addEventListener('hashchange', showProject);
 dialog.onclose = () => {
   if (dialog.open || !dialog.dataset.project) return;
   const hash = '#' + dialog.dataset.project;
+  const fromCatalog = history.state?.project === hash;
   if (location.hash === hash) {
-    if (history.state?.project === hash) history.back();
+    if (fromCatalog) history.back();
     else history.replaceState(null, '', location.href.split('#')[0]);
   }
-  pages.find(link => link.hash === hash)?.focus({ preventScroll: true });
+  pages.find(link => link.hash === hash)?.focus({ preventScroll: fromCatalog });
 };
 copy.onclick = async () => {
   try {

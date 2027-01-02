@@ -43,7 +43,7 @@ export function catalogJSON(catalog) {
 
 export function selectImages(html, sizes) {
   function smallest(name, optional = false) {
-    const files = [name + '.png', name + '.webp'];
+    const files = [name + '.png', name + '.webp', name + '.jpg', name + '.jpeg'];
     if (name === 'lwgame') files.push('lwgame-144.webp');
     const [best] = files.filter(file => sizes[file] > 0).sort((a, b) => sizes[a] - sizes[b]);
     if (!best && !optional) throw new Error('Missing image: ' + name);
@@ -51,11 +51,11 @@ export function selectImages(html, sizes) {
   }
 
   // Keep a PNG fallback for browsers that ignore the responsive source list.
-  return html.replace(/(src|href)="([\w-]+)\.(?:png|webp)"(\s+srcset=)?/g, (match, attr, name, responsive) => {
+  return html.replace(/(src|href)="([\w-]+)\.(?:png|webp|jpe?g)"(\s+srcset=)?/g, (match, attr, name, responsive) => {
     if (responsive && sizes[name + '.png']) return attr + '="' + name + '.png"' + responsive;
     const file = smallest(name === 'lwgame-144' ? 'lwgame' : name);
     return attr + '="' + file + '"' + (responsive || '');
-  }).replace(/srcset="(?:[^"]*, )?([\w-]+)\.(?:png|webp) (\d+)w"/g, (_, name, width) => {
+  }).replace(/srcset="(?:[^"]*, )?([\w-]+)\.(?:png|webp|jpe?g) (\d+)w"/g, (_, name, width) => {
     // The last candidate is the original. Never label it with a thumbnail's width.
     const full = smallest(name);
     const preview = smallest(name + '-288', true);
@@ -74,7 +74,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (!Object.keys(catalog).length) throw new Error('No public project links found');
   const sizes = {};
   for (const file of await readdir('site')) {
-    if (/\.(png|webp)$/.test(file)) sizes[file] = (await stat('site/' + file)).size;
+    if (/\.(png|webp|jpe?g)$/.test(file)) sizes[file] = (await stat('site/' + file)).size;
   }
   const result = selectImages(html, sizes);
   if (result !== html) await writeFile('site/index.html', result);

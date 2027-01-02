@@ -46,7 +46,7 @@ function showRelease(repo) {
   panel.innerHTML = '<summary>\u0418\u0441\u0442\u043e\u0440\u0438\u044f \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0439</summary><div></div><a>\u0412\u0441\u0435 \u0432\u044b\u043f\u0443\u0441\u043a\u0438 \u043d\u0430 GitHub</a>';
   panel.querySelector('a').href = repo.href + '/releases';
   content.append(repo.cloneNode(true), panel);
-  const entry = catalogReleases[repo.pathname];
+  const entry = typeof catalogReleases === 'undefined' ? null : catalogReleases[repo.pathname];
   if (!entry) {
     panel.querySelector('div').textContent = '\u0410\u043a\u0442\u0443\u0430\u043b\u044c\u043d\u044b\u0435 \u0432\u0435\u0440\u0441\u0438\u0438 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u044b \u043d\u0430 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435 \u043f\u0440\u043e\u0435\u043a\u0442\u0430.';
     return;
@@ -91,8 +91,14 @@ function showRelease(repo) {
     info.textContent = meta.join(' | ');
     link.append(info);
   }
+  link.setAttribute('aria-label', link.firstChild.textContent + ' - ' +
+    repo.closest('article').querySelector('h3').textContent + (meta.length ? ' | ' + meta.join(' | ') : ''));
   more.before(link.cloneNode(true));
   content.prepend(links);
 }
 
+for (const download of document.querySelectorAll('article .download')) {
+  const id = download.parentElement.querySelector('.more').hash.slice(1);
+  document.getElementById(id).content.prepend(download.cloneNode(true));
+}
 document.querySelectorAll('article a.repo').forEach(showRelease);

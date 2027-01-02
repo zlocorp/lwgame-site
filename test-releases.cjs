@@ -1,10 +1,10 @@
-// node test-releases.cjs (Playwright + Edge). Block GitHub API requests.
+// node test-releases.cjs (Playwright with Edge or Chrome). Block GitHub API requests.
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 (async () => {
-  const browser = await chromium.launch({ channel: 'msedge' });
+  const browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : 'chrome' });
   try {
     const page = await browser.newPage();
     const requests = [];
@@ -18,6 +18,23 @@ const { chromium } = require('playwright');
       requests.push(route.request().url());
       return route.abort();
     });
+    const home = pathToFileURL(__dirname + '/site/index.html').href;
+    await page.goto(home);
+    const repos = page.locator('article .repo');
+    assert.equal(await repos.count(), 2);
+    for (const repo of await repos.all()) {
+      const entry = await repo.evaluate(a => catalogReleases[a.pathname]);
+      assert(entry, 'Project missing from catalog');
+      if (!entry.latest) continue;
+      const link = repo.locator('..').locator('.release');
+      assert((await link.innerText()).includes(entry.latest.tag_name));
+      const href = await link.getAttribute('href');
+      await repo.locator('..').locator('.more').click();
+      assert.equal(await page.locator('dialog .release').getAttribute('href'), href);
+      await page.keyboard.press('Escape');
+      await page.waitForURL(home);
+    }
+    images.length = 0;
     const repo = 'zlocorp/windows-recovery';
     const assets = ['app-source.zip', 'app.zip', 'app.zip.sha256'].map(name => ({
       name, size: 1572864, browser_download_url: `https://github.com/${repo}/releases/download/v1/${name}`
@@ -32,7 +49,7 @@ const { chromium } = require('playwright');
     await page.route('**/catalog.js', route => route.fulfill({
       contentType: 'application/javascript', body: 'const catalogReleases = ' + JSON.stringify(fixture)
     }));
-    await page.goto(pathToFileURL(__dirname + '/site/index.html').href, { waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('nav .logo').textContent(), 'LWGAME TEAM');
     assert.equal(await page.locator('nav .logo img').evaluate(img => img.naturalWidth > 0), true);
     assert.equal(await page.locator('nav [aria-current="page"]').getAttribute('class', { timeout: 1500 }), 'projects-link');
@@ -57,12 +74,12 @@ const { chromium } = require('playwright');
     for (const [width, height] of [[360, 800], [1366, 768]]) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => scrollTo(0, 0));
-      const button = await page.locator('article .release').boundingBox();
+      const button = await page.locator('article .release').first().boundingBox();
       assert(button.y + button.height <= height, 'Download below fold at ' + width);
     }
     const brandText = await page.content();
     assert.equal(/\bLWGAME\b(?! TEAM)|\u041b\u0412\u0413\u0415\u0419\u041c/.test(brandText), false);
-    assert.equal(await page.locator('article .release').count(), 1);
+    assert.equal(await page.locator('article .release').count(), 2);
     const link = page.locator('article .release').first();
     assert.match(await link.getAttribute('href', { timeout: 2000 }), /\/download\/v1\/app\.zip$/);
     assert.equal(images.length, 0);
@@ -113,7 +130,10 @@ const { chromium } = require('playwright');
     await page.keyboard.press('Escape');
     await page.waitForURL(url => !url.hash, { timeout: 2000 });
     assert.equal(await page.locator('article a[href="#windows-recovery"]:focus').count(), 1);
+    const disk = 'https://disk.yandex.ru/d/GW1-LErLT0EWIw';
+    assert.equal(await page.locator('article .download').last().getAttribute('href'), disk);
     await page.locator('[href="#h2testw"]').click();
+    assert.equal(await page.locator('dialog .download').getAttribute('href'), disk);
     await page.waitForSelector('dialog[open]');
     assert.equal(await page.locator('dialog .repo').count(), 0);
     assert.equal(await page.locator('dialog h2').textContent(), 'H2testw 1.5.2');
@@ -130,17 +150,41 @@ const { chromium } = require('playwright');
     await page.keyboard.press('Escape');
     await page.waitForURL(url => !url.hash, { timeout: 2000 });
     await page.setViewportSize({ width: 360, height: 800 });
+    for (const width of [320, 360, 680, 901, 1366]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.locator('.skip').focus();
+      let last = { x: -1, y: -1 };
+      for (const control of await page.locator('nav a, nav select').all()) {
+        await page.keyboard.press('Tab');
+        assert(await control.evaluate(el => el === document.activeElement));
+        const { x, y } = await control.boundingBox();
+        assert(y >= last.y + 20 || (Math.abs(y - last.y) < 20 && x > last.x), 'Menu focus jumps backwards at ' + width);
+        last = { x, y };
+      }
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    await page.setViewportSize({ width: 360, height: 800 });
     assert.equal(await page.locator('nav a:visible').count(), 5);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.goto(home + '#h2testw');
+    await page.waitForSelector('dialog[open]');
+    await page.keyboard.press('Escape');
+    await page.waitForURL(home);
+    assert(await page.locator('[href="#h2testw"]:focus').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
     await page.locator('.theme select').selectOption('dark');
     assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), 'dark');
-    await page.goto(pathToFileURL(__dirname + '/site/index.html').href + '#winkit');
+    await page.goto(home + '#winkit');
     await page.waitForSelector('dialog[open]');
     await page.keyboard.press('Escape');
     await page.waitForURL(url => !url.hash, { timeout: 2000 });
     assert(page.url().endsWith('/index.html'));
     assert.deepEqual(requests, []);
     assert.equal(await page.locator('article .repo').count(), 2);
+
+    await page.route('**/catalog.js', route => route.fulfill({ body: '' }));
+    await page.reload();
+    await page.locator('[href="#driver-updater"]').click();
+    assert.equal(await page.locator('dialog .repo').getAttribute('href'), 'https://github.com/zlocorp/driver-updater');
+    assert.equal(await page.locator('dialog .release').count(), 0);
 
     // Published links to the previous Pages path must keep the project fragment.
     await page.route('https://example.org/lwgame-site/', route =>

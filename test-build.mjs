@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { releases, catalogJSON, selectImages } from './build.mjs';
 
 test('Only published releases are listed, with the download selected by GitHub', async t => {
@@ -20,8 +20,14 @@ test('An empty repository is valid, an API failure stops the build', async t => 
   await assert.rejects(releases('/demo/project'), /403/);
 });
 
+test('Publish only the catalog and the legacy redirect as HTML', async () => {
+  const files = await readdir('site', { recursive: true });
+  const pages = files.filter(name => /\.html?$/i.test(name)).map(name => name.replaceAll('\\', '/'));
+  assert.deepEqual(pages.sort(), ['index.html', 'lwgame-site/index.html']);
+});
+
 test('Site sources and generated catalog are ASCII, including non-Latin release notes', async () => {
-  for (const file of ['site/index.html', 'site/theme.js', 'site/dialog.js', 'site/style.css', 'site/releases.js', 'site/catalog.js', 'site/winkit.svg',
+  for (const file of ['site/index.html', 'site/lwgame-site/index.html', 'site/theme.js', 'site/dialog.js', 'site/style.css', 'site/releases.js', 'site/catalog.js', 'site/winkit.svg',
     'build.mjs', 'test-build.mjs', 'test-releases.cjs', '.github/workflows/pages.yml']) {
     assert.doesNotMatch(await readFile(file, 'utf8'), /[^\x00-\x7f]/, file);
   }
@@ -39,6 +45,9 @@ test('Use the smaller file for previews, full-size links and icons, preferring P
   }
   assert.equal(selectImages(png, { 'app.png': 10, 'app.webp': 9 }), source);
   assert.equal(selectImages(source, { 'app.webp': 9 }), source);
+  const jpg = source.replaceAll('app.webp', 'app.jpg');
+  assert.equal(selectImages(source, { 'app.png': 10, 'app.webp': 9, 'app.jpg': 8 }), jpg);
+  assert.equal(selectImages(jpg, { 'app.webp': 9, 'app.jpg': 10 }), source);
   const logo = '<link rel="icon" href="lwgame-144.webp">';
   assert.equal(selectImages(logo, { 'lwgame.png': 8, 'lwgame-144.webp': 9 }), logo.replace('lwgame-144.webp', 'lwgame.png'));
   assert.throws(() => selectImages(source, {}), /app/);
